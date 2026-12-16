@@ -55,7 +55,13 @@ python3 eye.py
 Or run directly without cloning:
 
 ```bash
+# macOS / Linux
 curl -sL https://raw.githubusercontent.com/JesseCHale/HaleHound-All-Seeing-Eye/main/eye.py | python3
+```
+
+```powershell
+# Windows (PowerShell / Windows Terminal)
+irm https://raw.githubusercontent.com/JesseCHale/HaleHound-All-Seeing-Eye/main/eye.py | python
 ```
 
 ### Terminal Keys & Flags
