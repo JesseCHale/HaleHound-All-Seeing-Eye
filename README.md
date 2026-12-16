@@ -1,8 +1,22 @@
-# HaleHound All-Seeing ASCII Eye
+```text
+ ██░ ██  ▄▄▄       ██▓    ▓█████  ██░ ██  ▒█████   █    ██  ███▄    █ ▓█████▄
+▓██░ ██▒▒████▄    ▓██▒    ▓█   ▀ ▓██░ ██▒▒██▒  ██▒ ██  ▓██▒ ██ ▀█   █ ▒██▀ ██▌
+▒██▀▀██░▒██  ▀█▄  ▒██░    ▒███   ▒██▀▀██░▒██░  ██▒▓██  ▒██░▓██  ▀█ ██▒░██   █▌
+░▓█ ░██ ░██▄▄▄▄██ ▒██░    ▒▓█  ▄ ░▓█ ░██ ▒██   ██░▓▓█  ░██░▓██▒  ▐▌██▒░▓█▄   ▌
+░▓█▒░██▓ ▓█   ▓██▒░██████▒░▒████▒░▓█▒░██▓░ ████▓▒░▒▒█████▓ ▒██░   ▓██░░▒████▓
+ ▒ ░░▒░▒ ▒▒   ▓▒█░░ ▒░▓  ░░░ ▒░ ░ ▒ ░░▒░▒░ ▒░▒░▒░ ░▒▓▒ ▒ ▒ ░ ▒░   ▒ ▒  ▒▒▓  ▒
+ ▒ ░▒░ ░  ▒   ▒▒ ░░ ░ ▒  ░ ░ ░  ░ ▒ ░▒░ ░  ░ ▒ ▒░ ░░▒░ ░ ░ ░ ░░   ░ ▒░ ░ ▒  ▒
+ ░  ░░ ░  ░   ▒     ░ ░      ░    ░  ░░ ░░ ░ ░ ▒   ░░░ ░ ░    ░   ░ ░  ░ ░  ░
+ ░  ░  ░      ░  ░    ░  ░   ░  ░ ░  ░  ░    ░ ░     ░              ░    ░
+```
 
-Interactive 3D sphere-projected anatomical crimson ASCII eye — runs either as a **standalone 60 FPS full-screen cursor-tracking browser screensaver** (`index.html`) or as a **zero-dependency Python 3 terminal screensaver** (`eye.py`).
+# HaleHound™ — All-Seeing ASCII Eye
 
-![HaleHound All-Seeing ASCII Eye Preview](preview.gif)
+**By [JesseCHale](https://github.com/JesseCHale) | [HaleHound.com](https://halehound.com)**
+
+Interactive 3D sphere-projected anatomical crimson ASCII eye with falling volcanic ash and rising brimstone embers — runs either as a **standalone 60 FPS full-screen cursor-tracking browser screensaver** (`index.html`) or as a **zero-dependency Python 3 terminal screensaver** (`eye.py`).
+
+![HaleHound™ All-Seeing ASCII Eye Preview](preview.gif)
 
 Live demo: **https://jessechale.github.io/HaleHound-All-Seeing-Eye/**
 
@@ -10,7 +24,7 @@ Live demo: **https://jessechale.github.io/HaleHound-All-Seeing-Eye/**
 
 ## Modes & Controls
 
-- **Predator** — 3D spherical eyeball with delicate bloodshot sclera capillaries, fibrous crimson-ember stroma iris, wet corneal catchlight, blinking eyelids, live pupillary reflex, and full-window cursor tracking.
+- **Predator** — 3D spherical eyeball with delicate bloodshot sclera capillaries, fibrous crimson-ember stroma iris, wet corneal catchlight, blinking eyelids, live pupillary reflex, falling volcanic ash, rising brimstone embers, and full-window cursor tracking.
 - **Crimson Seal** — Rotating geometric hexagram projected onto the curved 3D cornea. Click the cornea 3 times to crack and shatter the seal into spinning ASCII shards.
 - **Thorny Bloom** — Thorny crimson petals unfurl around the orbital socket and snap shut when provoked.
 
@@ -54,4 +68,7 @@ curl -sL https://raw.githubusercontent.com/JesseCHale/HaleHound-All-Seeing-Eye/m
 
 ---
 
-Built for [halehound.com](https://halehound.com). MIT License.
+## License & Trademark
+
+- **Source Code:** Released under the **[MIT License](LICENSE)** — Copyright (c) 2026 Jesse C. Hale.
+- **Trademark Notice:** **HaleHound™** and the HaleHound name, wordmark, ASCII branding, and [HaleHound.com](https://halehound.com) are trademarks of Jesse C. Hale. The MIT License applies to the source code only and does **not** grant permission to use the **HaleHound™** trademark, logo, or branding to market, endorse, or sell derivative or competing products without prior written permission.

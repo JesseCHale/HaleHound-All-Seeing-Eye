@@ -481,7 +481,7 @@ def main():
                         out.append(ch)
                 out.append("\n")
 
-            footer = f" HALEHOUND ALL-SEEING EYE [{mode.upper()}] | bpm {bpm:5.1f} | look ({look_x:+.2f},{look_y:+.2f}) | [1/2/3] mode [Space] blink [c] crack [q] quit "
+            footer = f" HaleHound™ ALL-SEEING EYE [{mode.upper()}] | bpm {bpm:5.1f} | look ({look_x:+.2f},{look_y:+.2f}) | [1/2/3] mode [Space] blink [c] crack [q] quit "
             out.append("\x1b[38;2;195;84;98m" + footer[:cols].center(cols) + "\x1b[0m")
             sys.stdout.write("".join(out))
             sys.stdout.flush()
