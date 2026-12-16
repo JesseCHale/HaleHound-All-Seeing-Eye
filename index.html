@@ -442,6 +442,28 @@
   let pulseWave = 0;
   const shards = [];
   const embers = [];
+  // Ambient Fire & Brimstone: falling volcanic ash + rising glowing embers
+  const ashFlakes = Array.from({ length: 68 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    vy: 0.032 + Math.random() * 0.075,
+    vx: (Math.random() - 0.5) * 0.028,
+    ph: Math.random() * Math.PI * 2,
+    sw: 0.6 + Math.random() * 1.4,
+    ch: "·.,`~*"[(Math.random() * 6) | 0],
+    a: 0.22 + Math.random() * 0.42,
+    warm: Math.random() < 0.24,
+  }));
+  const brimEmbers = Array.from({ length: 42 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    vy: -(0.045 + Math.random() * 0.115),
+    vx: (Math.random() - 0.5) * 0.035,
+    ph: Math.random() * Math.PI * 2,
+    sw: 1.0 + Math.random() * 2.2,
+    ch: "*+'·^"[(Math.random() * 5) | 0],
+    hot: Math.random() < 0.45,
+  }));
 
   // DOM telemetry references
   const elStats  = document.getElementById('hudStats');
@@ -698,6 +720,13 @@
     aura.addColorStop(1, 'rgba(3, 3, 6, 0)');
     ctx.fillStyle = aura;
     ctx.fillRect(0, 0, W, H);
+
+    // Subtle rising brimstone furnace haze along bottom edge
+    const brimGlow = ctx.createLinearGradient(0, H * 0.72, 0, H);
+    brimGlow.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    brimGlow.addColorStop(1, `rgba(145, 22, 8, ${(0.16 + dread * 0.10 + heartbeat * 0.06).toFixed(3)})`);
+    ctx.fillStyle = brimGlow;
+    ctx.fillRect(0, H * 0.72, W, H * 0.28);
 
     // Precompute 3D eye rotation matrix (yaw = lookX, pitch = lookY)
     const cosY = Math.cos(lookX), sinY = Math.sin(lookX);
@@ -975,6 +1004,43 @@
           }
         }
       }
+    }
+
+    // ── FIRE & BRIMSTONE: FALLING VOLCANIC ASH + RISING GLOWING EMBERS ──
+    for (let i = 0; i < ashFlakes.length; i++) {
+      const af = ashFlakes[i];
+      af.y += af.vy * dt;
+      af.x += (af.vx + Math.sin(t * af.sw + af.ph) * 0.018) * dt;
+      if (af.y > 1.04) { af.y = -0.04; af.x = Math.random(); }
+      if (af.x < -0.04) af.x = 1.04;
+      if (af.x > 1.04) af.x = -0.04;
+      const ax = af.x * W, ay = af.y * H;
+      const nearEye = Math.max(0, 1 - Math.hypot((ax - cx) / eyeRx, (ay - cy) / eyeRy) * 0.75);
+      const alpha = Math.min(0.88, af.a * (0.72 + 0.28 * Math.sin(t * 2.1 + af.ph)));
+      if (af.warm || nearEye > 0.35) {
+        ctx.fillStyle = `rgba(${Math.round(188 + nearEye * 67)}, ${Math.round(126 + nearEye * 22)}, ${Math.round(118 - nearEye * 35)}, ${alpha.toFixed(2)})`;
+      } else {
+        ctx.fillStyle = `rgba(168, 162, 166, ${alpha.toFixed(2)})`;
+      }
+      ctx.fillText(af.ch, ax, ay);
+      drawnGlyphs++;
+    }
+    for (let i = 0; i < brimEmbers.length; i++) {
+      const be = brimEmbers[i];
+      be.y += be.vy * dt * (1 + dread * 0.45);
+      be.x += (be.vx + Math.sin(t * be.sw + be.ph) * 0.026) * dt;
+      if (be.y < -0.05) { be.y = 1.05; be.x = Math.random(); }
+      if (be.x < -0.04) be.x = 1.04;
+      if (be.x > 1.04) be.x = -0.04;
+      const bx = be.x * W, by = be.y * H;
+      const flick = 0.45 + 0.55 * Math.sin(t * 7.5 + be.ph);
+      const fade = Math.min(1, be.y * 2.4) * Math.min(1, (1.05 - be.y) * 5.0);
+      const ea = Math.max(0.06, flick * fade * (0.72 + dread * 0.28));
+      ctx.fillStyle = be.hot
+        ? `rgba(255, ${Math.round(165 + flick * 75)}, ${Math.round(58 + flick * 52)}, ${ea.toFixed(2)})`
+        : `rgba(255, ${Math.round(62 + flick * 68)}, 24, ${ea.toFixed(2)})`;
+      ctx.fillText(be.ch, bx, by);
+      drawnGlyphs++;
     }
 
     // ── SHATTERED SEAL SHARDS & EMBER PARTICLES ──

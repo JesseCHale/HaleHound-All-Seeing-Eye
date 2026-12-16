@@ -197,6 +197,16 @@ def main():
     seal_crack = 0.0
     shatter_timer = 0.0
 
+    # Falling volcanic ash & rising brimstone embers
+    ash = [
+        [rng.random(), rng.random(), rng.uniform(0.05, 0.14), rng.uniform(-0.04, 0.04), rng.choice(".,`~*")]
+        for _ in range(36)
+    ]
+    brim = [
+        [rng.random(), rng.random(), -rng.uniform(0.07, 0.18), rng.uniform(-0.04, 0.04), rng.choice("*+'^"), rng.random() < 0.45]
+        for _ in range(24)
+    ]
+
     lx, ly, lz = -0.36, -0.44, 0.82
     iris_radius = 0.43
     frame_dt = 1.0 / max(5.0, args.fps)
@@ -281,6 +291,18 @@ def main():
 
             cos_y, sin_y = math.cos(look_x), math.sin(look_x)
             cos_p, sin_p = math.cos(look_y), math.sin(look_y)
+
+            # Step falling ash & rising brimstone embers into a fast cell lookup
+            fx_cells = {}
+            for fl in ash:
+                fl[1] = (fl[1] + fl[2] * dt) % 1.0
+                fl[0] = (fl[0] + (fl[3] + 0.015 * math.sin(t + fl[1] * 6.0)) * dt) % 1.0
+                fx_cells[(int(fl[1] * usable_rows), int(fl[0] * cols))] = (fl[4], (156, 150, 154))
+            for em in brim:
+                em[1] = (em[1] + em[2] * dt) % 1.0
+                em[0] = (em[0] + (em[3] + 0.02 * math.sin(t * 1.8 + em[1] * 5.0)) * dt) % 1.0
+                col_em = (255, 184, 72) if em[5] else (255, 76, 26)
+                fx_cells[(int(em[1] * usable_rows), int(em[0] * cols))] = (em[4], col_em)
 
             seal1, seal2 = [], []
             if mode == "seal" and shatter_timer <= 0.0:
@@ -443,6 +465,10 @@ def main():
                                 ch = "*" if thorn else "#"
                                 rgb = (255, 68, 92) if thorn else (168, 18, 38)
 
+                    if ch == " ":
+                        fx = fx_cells.get((row, col))
+                        if fx is not None:
+                            ch, rgb = fx
                     if ch == " ":
                         if last_rgb is not None:
                             out.append("\x1b[0m")
