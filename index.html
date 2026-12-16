@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HaleHound All-Seeing ASCII Eye</title>
+<style>
+  :root {
+    --bg: #030306;
+    --panel: #0b0d14;
+    --panel-top: #111420;
+    --border: #202436;
+    --crimson: #ff1228;
+    --rose: #ff6b7a;
+    --gold: #ffbe5c;
+    --muted: #6f7894;
+    --text: #d7deee;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 14px;
+    overflow-x: hidden;
+  }
+  .hh-eye-frame {
+    width: 100%;
+    max-width: 980px;
+    background: #040407;
+    border: 1px solid #2a141c;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 0 60px rgba(255, 16, 40, 0.14), 0 24px 70px rgba(0, 0, 0, 0.85);
+  }
+  .hh-eye-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    min-height: 360px;
+    max-height: 620px;
+    background: radial-gradient(circle at 50% 48%, #120408 0%, #050204 52%, #020204 100%);
+    cursor: crosshair;
+    overflow: hidden;
+    user-select: none;
+    touch-action: none;
+  }
+  canvas#eyeCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .hh-eye-hud {
+    position: absolute;
+    left: 14px;
+    bottom: 10px;
+    right: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    pointer-events: none;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+    color: rgba(215, 222, 238, 0.72);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.95);
+  }
+  .hh-eye-hud .brand {
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+  .hh-eye-hud .stats {
+    color: #a9b2c8;
+    font-variant-numeric: tabular-nums;
+  }
+  .hh-eye-hud .stats b { color: #ff4d62; font-weight: 700; }
+  .hh-eye-hint {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 118, 134, 0.65);
+    pointer-events: none;
+  }
+
+  /* ── IDE CODE PANE (READ-ONLY VISUAL DISPLAY) ── */
+  .hh-ide {
+    background: var(--panel);
+    border-top: 1px solid #251923;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .hh-ide-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+    background: var(--panel-top);
+    border-bottom: 1px solid var(--border);
+  }
+  .hh-ide-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hh-ide-dots {
+    display: flex;
+    gap: 5px;
+  }
+  .hh-ide-dots span {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #2b3044;
+  }
+  .hh-ide-dots span:nth-child(1) { background: #ff3b4e; }
+  .hh-ide-dots span:nth-child(2) { background: #f5b942; }
+  .hh-ide-dots span:nth-child(3) { background: #2bd96b; }
+  .hh-ide-file {
+    color: #eef2ff;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  .hh-ide-copy {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .hh-ide-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .hh-mode-btn {
+    background: #0c0f18;
+    color: #9ba5bf;
+    border: 1px solid #262c40;
+    padding: 3px 9px;
+    font-family: inherit;
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .hh-mode-btn:hover { color: #fff; border-color: #ff475c; }
+  .hh-mode-btn.is-active {
+    color: #fff;
+    border-color: #ff1730;
+    background: rgba(255, 20, 44, 0.22);
+    box-shadow: 0 0 12px rgba(255, 20, 44, 0.3);
+  }
+  .hh-ide-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #7ee787;
+    padding-left: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  .hh-ide-status::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #3fb950;
+    box-shadow: 0 0 8px #3fb950;
+    animation: pulseDot 1.3s ease-in-out infinite;
+  }
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.82); }
+  }
+
+  .hh-code-body {
+    padding: 10px 0 12px;
+    overflow-x: auto;
+    user-select: text;
+  }
+  .hh-code-line {
+    display: flex;
+    align-items: baseline;
+    padding: 1px 16px 1px 0;
+    border-left: 2px solid transparent;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
+  }
+  .hh-code-src {
+    white-space: pre;
+    flex: 1 1 auto;
+  }
+  .hh-code-line.is-active {
+    background: rgba(255, 24, 52, 0.13);
+    border-left-color: #ff1e38;
+  }
+  .hh-ln {
+    width: 40px;
+    flex: 0 0 40px;
+    text-align: right;
+    padding-right: 14px;
+    color: #464e68;
+    user-select: none;
+    font-variant-numeric: tabular-nums;
+  }
+  .hh-code-line.is-active .hh-ln { color: #ff6b7c; }
+  .tok-cm { color: #677290; font-style: italic; }
+  .tok-kw { color: #ff7b72; }
+  .tok-fn { color: #d2a8ff; }
+  .tok-id { color: #e2e8f8; }
+  .tok-num { color: #79c0ff; font-variant-numeric: tabular-nums; }
+  .tok-str { color: #a5d6ff; }
+  .tok-val { color: #ffbe5c; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tok-op { color: #94a0be; }
+
+  @media (max-width: 640px) {
+    .hh-eye-stage { aspect-ratio: 4 / 3.4; min-height: 300px; }
+    .hh-ide { font-size: 10.5px; }
+    .hh-ide-copy { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="hh-eye-frame">
+  <div class="hh-eye-stage" id="eyeStage">
+    <canvas id="eyeCanvas" aria-label="HaleHound All-Seeing Anatomical ASCII Eye"></canvas>
+    <div class="hh-eye-hint" id="eyeHint">WATCHING YOUR CURSOR ACROSS THE SCREEN · CLICK CORNEA · [F] FULLSCREEN</div>
+    <div class="hh-eye-hud">
+      <div>
+        <div class="brand">@halehound · ALL-SEEING EYE</div>
+        <div class="stats" id="hudStats">frame <b>0</b> · glyphs <b>0</b> · bpm <b>86</b> · phase <b>WATCH</b></div>
+      </div>
+      <div class="stats" id="hudLook">look (+0.00, +0.00) · pupil <b>0.27</b></div>
+    </div>
+  </div>
+
+  <!-- READ-ONLY SYNCHRONIZED CODE VIEWPORT -->
+  <div class="hh-ide" aria-label="Live ASCII Eye Shader Readout">
+    <div class="hh-ide-bar">
+      <div class="hh-ide-left">
+        <div class="hh-ide-dots"><span></span><span></span><span></span></div>
+        <span class="hh-ide-file" id="ideFile">halehound_eye_predator.py</span>
+        <span class="hh-ide-copy">· read-only shader monitor</span>
+      </div>
+      <div class="hh-ide-right">
+        <button type="button" class="hh-mode-btn is-active" data-mode="predator">PREDATOR</button>
+        <button type="button" class="hh-mode-btn" data-mode="seal">CRIMSON SEAL</button>
+        <button type="button" class="hh-mode-btn" data-mode="bloom">THORNY BLOOM</button>
+        <button type="button" class="hh-mode-btn" id="btnBlink">BLINK</button>
+        <button type="button" class="hh-mode-btn" id="btnFs">FULLSCREEN</button>
+        <span class="hh-ide-status" id="ideFps">running · 60 fps</span>
+      </div>
+    </div>
+    <div class="hh-code-body" id="codeBody">
+      <div class="hh-code-line" data-line="1"><span class="hh-ln"> 1</span><span class="hh-code-src"><span class="tok-cm"># halehound_eye.py -- 3D Sphere-Projected Anatomical Crimson ASCII Eye</span></span></div>
+      <div class="hh-code-line" data-line="2"><span class="hh-ln"> 2</span><span class="hh-code-src"><span class="tok-kw">import</span> <span class="tok-id">numpy</span> <span class="tok-kw">as</span> <span class="tok-id">np</span></span></div>
+      <div class="hh-code-line" data-line="3"><span class="hh-ln"> 3</span><span class="hh-code-src"><span class="tok-kw">from</span> <span class="tok-id">halehound_ascii</span> <span class="tok-kw">import</span> <span class="tok-id">cornea, stroma_fibers, sclera_veins, eyelids, catchlight, seal</span></span></div>
+      <div class="hh-code-line" data-line="4"><span class="hh-ln"> 4</span><span class="hh-code-src"> </span></div>
+      <div class="hh-code-line" data-line="5"><span class="hh-ln"> 5</span><span class="hh-code-src"><span class="tok-id">MODE</span>       <span class="tok-op">=</span> <span class="tok-str" id="cvMode">"PREDATOR"</span>                    <span class="tok-cm"># predator | seal | bloom</span></span></div>
+      <div class="hh-code-line" data-line="6"><span class="hh-ln"> 6</span><span class="hh-code-src"><span class="tok-id">HEART_BPM</span>  <span class="tok-op">=</span> <span class="tok-val" id="cvBpm">86.0</span>                          <span class="tok-cm"># races to 168 bpm as cursor closes in</span></span></div>
+      <div class="hh-code-line" data-line="7"><span class="hh-ln"> 7</span><span class="hh-code-src"><span class="tok-id">LOOK_VEC</span>   <span class="tok-op">=</span> <span class="tok-op">(</span><span class="tok-val" id="cvLookX">+0.000</span><span class="tok-op">,</span> <span class="tok-val" id="cvLookY">+0.000</span><span class="tok-op">,</span> <span class="tok-val" id="cvLookZ">0.998</span><span class="tok-op">)</span>      <span class="tok-cm"># 3D spherical cornea look normal + micro-saccades</span></span></div>
+      <div class="hh-code-line" data-line="8"><span class="hh-ln"> 8</span><span class="hh-code-src"><span class="tok-id">PUPIL_RAD</span>  <span class="tok-op">=</span> <span class="tok-val" id="cvPupil">0.200</span>                         <span class="tok-cm"># live pupillary reflex &amp; dread constriction</span></span></div>
+      <div class="hh-code-line" data-line="9"><span class="hh-ln"> 9</span><span class="hh-code-src"><span class="tok-id">EYELID</span>     <span class="tok-op">=</span> <span class="tok-fn">eyelids.curve</span><span class="tok-op">(</span><span class="tok-id">open</span><span class="tok-op">=</span><span class="tok-val" id="cvOpen">1.00</span><span class="tok-op">,</span> <span class="tok-id">squint</span><span class="tok-op">=</span><span class="tok-val" id="cvSquint">0.00</span><span class="tok-op">)</span>  <span class="tok-cm"># upper lid shadow + curved ASCII lashes</span></span></div>
+      <div class="hh-code-line" data-line="10"><span class="hh-ln">10</span><span class="hh-code-src"><span class="tok-id">DREAD</span>      <span class="tok-op">=</span> <span class="tok-val" id="cvDread">0.180</span>                         <span class="tok-cm"># capillary engorgement + stromal ember surge</span></span></div>
+      <div class="hh-code-line" data-line="11"><span class="hh-ln">11</span><span class="hh-code-src"><span class="tok-id">SEAL_STATE</span> <span class="tok-op">=</span> <span class="tok-str" id="cvPhase">"WATCHING"</span>                    <span class="tok-cm"># click cornea to lock / crack / shatter</span></span></div>
+      <div class="hh-code-line" data-line="12"><span class="hh-ln">12</span><span class="hh-code-src"><span class="tok-id">INK</span>        <span class="tok-op">=</span> <span class="tok-op">{</span><span class="tok-str">"crimson"</span><span class="tok-op">: (</span><span class="tok-num">1.0, 0.06, 0.14</span><span class="tok-op">),</span> <span class="tok-str">"sclera"</span><span class="tok-op">: (</span><span class="tok-num">0.84, 0.80, 0.82</span><span class="tok-op">),</span> <span class="tok-str">"wet_spec"</span><span class="tok-op">: (</span><span class="tok-num">1.0, 0.97, 0.99</span><span class="tok-op">)}</span></span></div>
+    </div>
+  </div>
+</div>
+<p style="margin-top:12px;font-size:11px;letter-spacing:0.14em;color:#6f7894;text-align:center;">PRESS [F] FOR FULLSCREEN · <a href="https://halehound.com" style="color:#ff4d62;text-decoration:none;">HALEHOUND.COM</a></p>
+
+<script>
+(function () {
+  const stage = document.getElementById('eyeStage');
+  const canvas = document.getElementById('eyeCanvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
+
+  // Offscreen subtle bloom layer for wet catchlight & crimson iris radiance
+  const glowCanvas = document.createElement('canvas');
+  const gctx = glowCanvas.getContext('2d');
+
+  // High-contrast anatomical ASCII density ramp (dark -> bright solid)
+  const RAMP = " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$";
+  const RAMP_LEN = RAMP.length;
+
+  // ── 1. PRECOMPUTE ANATOMICAL FIBROUS IRIS STROMA (256 angles × 128 radii) ──
+  const IRIS_A = 256, IRIS_R = 128;
+  const irisFiber = new Float32Array(IRIS_A * IRIS_R);
+  const irisGold  = new Float32Array(IRIS_A * IRIS_R);
+  (function buildIrisTextures() {
+    // Deterministic pseudo-noise harmonics for rich natural stroma filaments & Fuchs' crypts
+    const freqs = [7, 13, 19, 29, 43, 61, 89, 127];
+    const phases = freqs.map((_, i) => (i * 2.39996 + 0.7));
+    const amps   = [0.22, 0.20, 0.18, 0.16, 0.14, 0.12, 0.10, 0.08];
+
+    // Pre-generate 26 dark anatomical Fuchs' crypts (spindle pits near the collarette)
+    const crypts = [];
+    for (let i = 0; i < 26; i++) {
+      crypts.push({
+        a: (i / 26) * Math.PI * 2 + Math.sin(i * 4.7) * 0.18,
+        r: 0.34 + ((i * 37) % 100) / 100 * 0.36,
+        wa: 0.08 + ((i * 19) % 10) * 0.012,
+        wr: 0.07 + ((i * 23) % 10) * 0.014,
+      });
+    }
+
+    for (let ri = 0; ri < IRIS_R; ri++) {
+      const rn = ri / (IRIS_R - 1); // 0 = pupil edge, 1 = outer limbus
+      for (let ai = 0; ai < IRIS_A; ai++) {
+        const ang = (ai / IRIS_A) * Math.PI * 2;
+        // Wavy radial fibers (twisting slightly along radius)
+        let f = 0.52;
+        for (let k = 0; k < freqs.length; k++) {
+          const twist = rn * (k % 2 === 0 ? 1.8 : -1.4);
+          f += Math.sin(ang * freqs[k] + phases[k] + twist) * amps[k];
+        }
+        // Fine spoke striations
+        f += Math.sin(ang * 173 + rn * 3.1) * 0.09;
+
+        // Concentric contraction furrows in outer iris
+        const furrows = Math.sin(rn * 28 + Math.sin(ang * 5) * 0.6) * 0.065 * Math.max(0, rn - 0.45);
+        f -= furrows;
+
+        // Jagged bright collarette ring around r ~ 0.28..0.38
+        const collR = 0.31 + Math.sin(ang * 11) * 0.032 + Math.sin(ang * 23 + 1.1) * 0.018;
+        const coll = Math.exp(-Math.pow((rn - collR) / 0.075, 2));
+
+        // Fuchs' crypt dark pits
+        let cryptCut = 0;
+        for (let c = 0; c < crypts.length; c++) {
+          const cr = crypts[c];
+          let da = Math.abs(ang - cr.a);
+          if (da > Math.PI) da = Math.PI * 2 - da;
+          const dr = rn - cr.r;
+          const d2 = (da * da) / (cr.wa * cr.wa) + (dr * dr) / (cr.wr * cr.wr);
+          if (d2 < 1.8) cryptCut = Math.max(cryptCut, Math.exp(-d2 * 1.9) * 0.58);
+        }
+
+        // Dark outer limbal ring (crucial for realistic eye contrast!)
+        const limbus = rn > 0.80 ? Math.pow((rn - 0.80) / 0.20, 1.55) * 0.85 : 0;
+        // Dark pupillary ruff right at pupil border
+        const ruff = rn < 0.07 ? (1 - rn / 0.07) * 0.55 : 0;
+
+        const val = Math.max(0.03, Math.min(1, f * 0.85 + coll * 0.38 - cryptCut - limbus - ruff));
+        irisFiber[ri * IRIS_A + ai] = val;
+        irisGold[ri * IRIS_A + ai]  = Math.max(0, Math.min(1, coll * 0.88 + Math.max(0, 0.35 - rn) * 0.9 - limbus));
+      }
+    }
+  })();
+
+  // ── 2. PRECOMPUTE 3D SCLERA BRANCHING CAPILLARIES (256 × 256 polar-mapped) ──
+  const VEIN_S = 256;
+  const veinMap = new Float32Array(VEIN_S * VEIN_S);
+  (function buildCapillaries() {
+    // Draw organic branching bloodshot veins from outer sclera corners inward toward iris
+    let seed = 133742;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+
+    function deposit(x, y, rad, strength) {
+      const cx = Math.floor((x * 0.5 + 0.5) * VEIN_S);
+      const cy = Math.floor((y * 0.5 + 0.5) * VEIN_S);
+      const rPx = Math.ceil(rad * VEIN_S);
+      for (let dy = -rPx; dy <= rPx; dy++) {
+        const py = cy + dy;
+        if (py < 0 || py >= VEIN_S) continue;
+        for (let dx = -rPx; dx <= rPx; dx++) {
+          const px = cx + dx;
+          if (px < 0 || px >= VEIN_S) continue;
+          const d = Math.hypot(dx, dy) / Math.max(1, rPx);
+          if (d < 1) {
+            const v = (1 - d * d) * strength;
+            const idx = py * VEIN_S + px;
+            if (v > veinMap[idx]) veinMap[idx] = v;
+          }
+        }
+      }
+    }
+
+    function growVein(x, y, ang, len, width, strength, depth) {
+      let cx = x, cy = y, ca = ang;
+      const steps = Math.floor(len * 110);
+      for (let s = 0; s < steps; s++) {
+        const t = s / steps;
+        ca += (rand() - 0.5) * 0.34;
+        // Gently curve inward toward the iris perimeter (~r=0.45)
+        const toCenter = Math.atan2(-cy, -cx);
+        let diff = toCenter - ca;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        ca += diff * 0.035;
+
+        cx += Math.cos(ca) * 0.009;
+        cy += Math.sin(ca) * 0.009;
+        const rr = Math.hypot(cx, cy);
+        if (rr < 0.43 || rr > 1.05) break;
+
+        deposit(cx, cy, width * (1 - t * 0.55), strength * (1 - t * 0.45));
+
+        if (depth > 0 && s > 6 && s % 11 === 0 && rand() < 0.65) {
+          const side = rand() < 0.5 ? 1 : -1;
+          growVein(cx, cy, ca + side * (0.35 + rand() * 0.45), len * 0.52, width * 0.68, strength * 0.78, depth - 1);
+        }
+      }
+    }
+
+    // Delicate, anatomically thin spiderweb capillaries from left/right sclera corners
+    for (let i = 0; i < 16; i++) {
+      let baseAng;
+      if (i < 7) baseAng = (rand() - 0.5) * 0.95;                  // right sclera
+      else if (i < 14) baseAng = Math.PI + (rand() - 0.5) * 0.95;  // left sclera
+      else baseAng = (i === 14 ? -Math.PI * 0.5 : Math.PI * 0.5) + (rand() - 0.5) * 0.6;
+      const sx = Math.cos(baseAng) * (0.90 + rand() * 0.08);
+      const sy = Math.sin(baseAng) * (0.90 + rand() * 0.08);
+      const inward = baseAng + Math.PI + (rand() - 0.5) * 0.35;
+      growVein(sx, sy, inward, 0.36 + rand() * 0.22, 0.0042 + rand() * 0.0032, 0.72 + rand() * 0.28, 2);
+    }
+  })();
+
+  // ── 3. STATE & INTERACTION ──
+  let W = 900, H = 560, dpr = 1;
+  let mode = 'predator'; // 'predator' | 'seal' | 'bloom'
+  let mx = 0, my = 0, mActive = false;
+  let lookX = 0, lookY = 0, targetX = 0, targetY = 0;
+  let saccadeX = 0, saccadeY = 0, nextSaccade = 0.6;
+  let blinkPhase = 0, blinkVel = 0, nextBlink = 2.8, isBlinking = false;
+  let squint = 0, dread = 0.18, heartPhase = 0, bpm = 86;
+  let pupilR = 0.27;
+  let frameCount = 0;
+  let sealClicks = 0, sealCrack = 0, shatterTimer = 0;
+  let bloomOpen = 0;
+  let pulseWave = 0;
+  const shards = [];
+  const embers = [];
+
+  // DOM telemetry references
+  const elStats  = document.getElementById('hudStats');
+  const elLook   = document.getElementById('hudLook');
+  const elHint   = document.getElementById('eyeHint');
+  const elFile   = document.getElementById('ideFile');
+  const elFps    = document.getElementById('ideFps');
+  const cvMode   = document.getElementById('cvMode');
+  const cvBpm    = document.getElementById('cvBpm');
+  const cvLookX  = document.getElementById('cvLookX');
+  const cvLookY  = document.getElementById('cvLookY');
+  const cvLookZ  = document.getElementById('cvLookZ');
+  const cvPupil  = document.getElementById('cvPupil');
+  const cvOpen   = document.getElementById('cvOpen');
+  const cvSquint = document.getElementById('cvSquint');
+  const cvDread  = document.getElementById('cvDread');
+  const cvPhase  = document.getElementById('cvPhase');
+  const codeLines = Array.from(document.querySelectorAll('.hh-code-line'));
+
+  function setActiveLine(num) {
+    for (let i = 0; i < codeLines.length; i++) {
+      codeLines[i].classList.toggle('is-active', Number(codeLines[i].dataset.line) === num);
+    }
+  }
+
+  function resize() {
+    const r = stage.getBoundingClientRect();
+    W = Math.max(300, r.width);
+    H = Math.max(260, r.height);
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    glowCanvas.width = Math.round(W * 0.25);
+    glowCanvas.height = Math.round(H * 0.25);
+  }
+  resize();
+  addEventListener('resize', resize);
+
+  function triggerBlink(forceHard) {
+    isBlinking = true;
+    blinkPhase = 0.001;
+    blinkVel = forceHard ? 7.8 : 6.4;
+  }
+
+  window.addEventListener('pointermove', (e) => {
+    const r = stage.getBoundingClientRect();
+    const ecx = r.left + r.width * 0.5;
+    const ecy = r.top + r.height * 0.5;
+    const scaleX = Math.max(window.innerWidth * 0.46, r.width * 0.52);
+    const scaleY = Math.max(window.innerHeight * 0.46, r.height * 0.52);
+    mx = Math.max(-1.15, Math.min(1.15, (e.clientX - ecx) / scaleX));
+    my = Math.max(-1.15, Math.min(1.15, (e.clientY - ecy) / scaleY));
+    mActive = true;
+  }, { passive: true });
+  document.addEventListener('mouseleave', () => { mActive = false; });
+
+  function toggleFs() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen && document.exitFullscreen().catch(() => {});
+    }
+  }
+  const btnFs = document.getElementById('btnFs');
+  if (btnFs) btnFs.addEventListener('click', toggleFs);
+  window.addEventListener('keydown', (e) => { if (e.key === 'f' || e.key === 'F') toggleFs(); });
+
+  stage.addEventListener('pointerdown', (e) => {
+    const r = stage.getBoundingClientRect();
+    mx = ((e.clientX - r.left) / r.width) * 2 - 1;
+    my = ((e.clientY - r.top) / r.height) * 2 - 1;
+    mActive = true;
+    pulseWave = 1.0;
+    dread = Math.min(1, dread + 0.34);
+
+    if (mode === 'seal') {
+      sealClicks++;
+      if (sealClicks < 3) {
+        sealCrack = sealClicks / 3;
+      } else {
+        // SHATTER THE CRIMSON SEAL!
+        sealCrack = 1;
+        shatterTimer = 2.6;
+        sealClicks = 0;
+        triggerBlink(true);
+        shards.length = 0;
+        const cx = W * 0.5, cy = H * 0.5;
+        for (let i = 0; i < 95; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const spd = 90 + Math.random() * 340;
+          shards.push({
+            x: cx + Math.cos(a) * (20 + Math.random() * 90),
+            y: cy + Math.sin(a) * (15 + Math.random() * 65),
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd - 30,
+            life: 1.1 + Math.random() * 1.1,
+            ch: '/\\*#X<>^!@%'[(Math.random() * 11) | 0],
+            hot: Math.random() > 0.35,
+          });
+        }
+      }
+    } else if (mode === 'bloom') {
+      bloomOpen = Math.min(1, bloomOpen + 0.45);
+      if (bloomOpen >= 0.99) {
+        // Snap chomp!
+        triggerBlink(true);
+        setTimeout(() => { bloomOpen = 0.2; }, 220);
+      }
+    } else {
+      // Predator recoil + predatory pupil pinpoint snap + ember burst
+      const cx = W * 0.5, cy = H * 0.5;
+      for (let i = 0; i < 28; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 55 + Math.random() * 170;
+        embers.push({
+          x: cx + Math.cos(a) * 60,
+          y: cy + Math.sin(a) * 40,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd - 40,
+          life: 0.7 + Math.random() * 0.7,
+          ch: '*+^.:'[(Math.random() * 5) | 0],
+        });
+      }
+    }
+  });
+
+  document.querySelectorAll('.hh-mode-btn[data-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      mode = btn.dataset.mode;
+      document.querySelectorAll('.hh-mode-btn[data-mode]').forEach((b) => b.classList.remove('is-active'));
+      btn.classList.add('is-active');
+      sealClicks = 0; sealCrack = 0; shatterTimer = 0;
+      elFile.textContent = mode === 'seal' ? 'halehound_eye_seal.py' : (mode === 'bloom' ? 'halehound_eye_bloom.py' : 'halehound_eye_predator.py');
+      cvMode.textContent = `"${mode.toUpperCase()}"`;
+      elHint.textContent = mode === 'seal'
+        ? 'CLICK CORNEA 3× TO CRACK & SHATTER THE HEXAGRAM SEAL'
+        : (mode === 'bloom' ? 'CLICK TO UNFURL THORNY CRIMSON PETALS · SNAP AT PEAK' : 'WATCHING YOUR CURSOR ACROSS THE SCREEN · CLICK CORNEA · [F] FULLSCREEN');
+    });
+  });
+  document.getElementById('btnBlink').addEventListener('click', () => triggerBlink(false));
+
+  // Helper: Distance from point (x,y) to line segment (ax,ay)-(bx,by)
+  function segDist(x, y, ax, ay, bx, by) {
+    const dx = bx - ax, dy = by - ay;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy + 1e-6)));
+    return Math.hypot(x - (ax + dx * t), y - (ay + dy * t));
+  }
+
+  let lastTs = performance.now();
+  let fpsAvg = 60;
+
+  function render(ts) {
+    requestAnimationFrame(render);
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+    frameCount++;
+    fpsAvg = fpsAvg * 0.92 + (1 / dt) * 0.08;
+    const t = ts * 0.001;
+
+    // ── Organic micro-saccades & idle gaze ──
+    nextSaccade -= dt;
+    if (nextSaccade <= 0) {
+      nextSaccade = 0.35 + Math.random() * 1.45;
+      saccadeX = (Math.random() - 0.5) * 0.075;
+      saccadeY = (Math.random() - 0.5) * 0.055;
+      if (!mActive) {
+        targetX = (Math.random() - 0.5) * 0.85;
+        targetY = (Math.random() - 0.5) * 0.52;
+      }
+    }
+
+    let distCursor = 1.2;
+    if (mActive) {
+      targetX = mx * 0.85;
+      targetY = my * 0.65;
+      distCursor = Math.hypot(mx, my);
+    }
+    const desiredX = Math.max(-0.62, Math.min(0.62, targetX * 0.62 + saccadeX));
+    const desiredY = Math.max(-0.42, Math.min(0.42, targetY * 0.45 + saccadeY));
+    const trackEase = 1 - Math.exp(-dt * 11.5);
+    lookX += (desiredX - lookX) * trackEase;
+    lookY += (desiredY - lookY) * trackEase;
+
+    // ── Dread, Heartbeat, Squint, Blink ──
+    const targetDread = mActive ? Math.max(0.22, Math.min(1, 1.05 - distCursor * 0.85)) : (0.18 + Math.sin(t * 0.7) * 0.06);
+    dread += (targetDread - dread) * (1 - Math.exp(-dt * 2.5));
+    bpm = 86 + dread * 82 + (shatterTimer > 0 ? 22 : 0);
+    heartPhase += (bpm / 60) * dt * Math.PI * 2;
+    // Realistic double-thump cardiac beat (lub-dub)
+    const hb1 = Math.pow(Math.max(0, Math.sin(heartPhase)), 8);
+    const hb2 = Math.pow(Math.max(0, Math.sin(heartPhase - 0.55)), 12) * 0.65;
+    const heartbeat = Math.min(1, hb1 + hb2);
+
+    const targetSquint = mActive && distCursor < 0.48 ? (0.48 - distCursor) * 0.68 : 0;
+    squint += (targetSquint - squint) * (1 - Math.exp(-dt * 5));
+
+    // Organic blinking
+    nextBlink -= dt;
+    if (nextBlink <= 0 && !isBlinking) {
+      triggerBlink(false);
+      nextBlink = 2.4 + Math.random() * 4.2;
+    }
+    let lidClose = 0;
+    if (isBlinking) {
+      blinkPhase += dt * blinkVel;
+      if (blinkPhase >= Math.PI) {
+        isBlinking = false;
+        blinkPhase = 0;
+      } else {
+        // Fast close, slightly softer open
+        lidClose = Math.pow(Math.sin(blinkPhase), 1.45);
+      }
+    }
+    const eyeOpen = Math.max(0.02, 1 - lidClose);
+
+    // Pupillary reflex (constricts sharply on click / proximity dread, pulses subtly with heartbeat)
+    pulseWave = Math.max(0, pulseWave - dt * 1.9);
+    const targetPupil = 0.195 - dread * 0.065 - pulseWave * 0.055 + heartbeat * 0.012;
+    pupilR += (targetPupil - pupilR) * (1 - Math.exp(-dt * 12));
+
+    if (shatterTimer > 0) {
+      shatterTimer = Math.max(0, shatterTimer - dt);
+      if (shatterTimer === 0) sealCrack = 0;
+    }
+    if (mode === 'bloom') {
+      bloomOpen += ((0.35 + dread * 0.55) - bloomOpen) * dt * 1.6;
+    }
+
+    // ── GRID SETUP (High photographic ASCII density) ──
+    const isMob = W < 560;
+    const cols = isMob ? 88 : 146;
+    const rows = isMob ? 56 : 82;
+    const cellW = W / cols;
+    const cellH = H / rows;
+    const fontPx = Math.max(5.5, Math.min(cellH * 1.18, cellW * 1.76));
+
+    // ── BACKGROUND + SOFT RADIAL AMBIENT GLOW ──
+    ctx.fillStyle = '#030306';
+    ctx.fillRect(0, 0, W, H);
+
+    const cx = W * 0.5;
+    const cy = H * 0.49;
+    const eyeRx = Math.min(W * 0.40, H * 0.64);
+    const eyeRy = eyeRx * 0.54; // Sleek realistic anatomical almond eye
+    const sphereR = eyeRx * 1.04; // Sphere spans full almond aperture cleanly (zero corner clipping!)
+
+    // Atmospheric underglow right around the eye socket (keeps pupil pure pitch-black void!)
+    const aura = ctx.createRadialGradient(cx + lookX * sphereR * 0.35, cy + lookY * sphereR * 0.28, sphereR * 0.22, cx, cy, eyeRx * 1.32);
+    const auraStrength = 0.16 + dread * 0.14 + heartbeat * 0.08 + pulseWave * 0.16;
+    aura.addColorStop(0, 'rgba(2, 2, 4, 0)');
+    aura.addColorStop(0.32, `rgba(185, 10, 28, ${auraStrength.toFixed(3)})`);
+    aura.addColorStop(0.68, `rgba(75, 5, 16, ${(auraStrength * 0.42).toFixed(3)})`);
+    aura.addColorStop(1, 'rgba(3, 3, 6, 0)');
+    ctx.fillStyle = aura;
+    ctx.fillRect(0, 0, W, H);
+
+    // Precompute 3D eye rotation matrix (yaw = lookX, pitch = lookY)
+    const cosY = Math.cos(lookX), sinY = Math.sin(lookX);
+    const cosP = Math.cos(lookY), sinP = Math.sin(lookY);
+
+    // Precompute Hexagram seal vertices if in SEAL mode
+    const sealRot1 = t * (0.45 + dread * 1.1);
+    const sealRot2 = -t * (0.35 + dread * 0.9) + Math.PI / 3;
+    const sealPts1 = [], sealPts2 = [];
+    if (mode === 'seal' && shatterTimer <= 0) {
+      const sr = 0.40;
+      for (let i = 0; i < 3; i++) {
+        const a1 = sealRot1 + (i * Math.PI * 2) / 3;
+        const a2 = sealRot2 + (i * Math.PI * 2) / 3;
+        sealPts1.push([Math.cos(a1) * sr, Math.sin(a1) * sr]);
+        sealPts2.push([Math.cos(a2) * sr, Math.sin(a2) * sr]);
+      }
+    }
+
+    // Light vector (top-left & forward — sculpts spherical sclera + concave iris glow + crisp wet catchlight)
+    const lx = -0.36, ly = -0.44, lz = 0.82;
+
+    ctx.font = `900 ${fontPx.toFixed(1)}px ui-monospace, 'SF Mono', Menlo, Consolas, monospace`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    let drawnGlyphs = 0;
+    const irisRadius = 0.43; // Realistic anatomical iris-to-sclera ratio
+
+    for (let r = 0; r < rows; r++) {
+      const py = (r + 0.5) * cellH;
+      const dy = (py - cy);
+      for (let c = 0; c < cols; c++) {
+        const px = (c + 0.5) * cellW;
+        const dx = (px - cx);
+
+        // Normalized almond eye coordinates u in [-1, 1]
+        const u = dx / eyeRx;
+        const v = dy / eyeRy;
+
+        const uAbs = Math.abs(u);
+        let lidTop = -9, lidBot = 9;
+        let insideAperture = false;
+
+        if (uAbs < 1.0) {
+          // Authentic almond lid curve (smooth inner tear duct on left, tapered outer corner on right)
+          const arch = Math.pow(1 - u * u, 0.78);
+          const upperBias = 1.0 + 0.14 * Math.sin((u + 0.24) * 1.4);
+          const lowerBias = 0.86 - 0.08 * Math.sin(u * 1.2);
+          const openEff = eyeOpen * (1 - squint * 0.34);
+          const midShift = lidClose * 0.36;
+          lidTop = midShift - arch * upperBias * openEff;
+          lidBot = midShift + arch * lowerBias * (0.26 + 0.74 * openEff);
+          if (v > lidTop && v < lidBot) insideAperture = true;
+        }
+
+        if (insideAperture) {
+          // ── INSIDE THE LIVING 3D EYEBALL ──
+          const sx = dx / sphereR;
+          const sy = dy / sphereR;
+          const r2 = sx * sx + sy * sy;
+          const sz = Math.sqrt(Math.max(0.004, 1 - r2));
+
+          // Rotate 3D surface point into eyeball-local coordinates (tracking cursor!)
+          const x1 = sx * cosY - sz * sinY;
+          const z1 = sx * sinY + sz * cosY;
+          const y2 = sy * cosP - z1 * sinP;
+          const z2 = sy * sinP + z1 * cosP;
+
+          // Real anatomical cast shadow from upper eyelid + soft orbital corners + inner pinkish caruncle
+          const distFromTopLid = v - lidTop;
+          const distFromBotLid = lidBot - v;
+          const topShadow = Math.min(1, Math.max(0.16, Math.pow(distFromTopLid * 2.5, 0.82)));
+          const botShadow = Math.min(1, Math.max(0.40, distFromBotLid * 4.5));
+          const cornerShadow = Math.min(1, Math.max(0.18, Math.pow((1 - uAbs) * 3.8, 0.75)));
+          const lidOcclusion = topShadow * botShadow * cornerShadow;
+
+          // Inner tear duct caruncle tint on far-left corner (u < -0.78)
+          const caruncle = u < -0.76 ? Math.min(1, (-0.76 - u) / 0.22) : 0;
+
+          // Diffuse Lambertian light on curved 3D sphere
+          const ndl = Math.max(0.12, sx * lx + sy * ly + sz * lz);
+
+          // Tight, crisp wet-glass corneal specular catchlights (THE secret to photorealistic eyes!)
+          const specPrimary = Math.exp(-Math.pow((sx - (-0.17)) / 0.068, 2) - Math.pow((sy - (-0.16)) / 0.052, 2)) * 1.45;
+          const specPin     = Math.exp(-Math.pow((sx - 0.16) / 0.028, 2) - Math.pow((sy - 0.13) / 0.028, 2)) * 0.92;
+          // Subtle curved rim sheen along lower tear meniscus
+          const tearMeniscus = distFromBotLid < 0.08 ? (1 - distFromBotLid / 0.08) * 0.42 * (1 - uAbs) : 0;
+          const wetSpec = Math.min(1.25, (specPrimary + specPin) * Math.min(1, distFromTopLid * 4.5) + tearMeniscus);
+
+          const eDist = Math.hypot(x1, y2);
+          let rr = 0, gg = 0, bb = 0, lum = 0;
+          let forceCh = '';
+
+          if (z2 > 0 && eDist < irisRadius) {
+            const rn = eDist / irisRadius; // 0..1 inside iris
+            const pNorm = pupilR / irisRadius;
+
+            if (rn < pNorm) {
+              // ── PITCH-BLACK ABYSSAL PUPIL (high contrast void!) ──
+              lum = 0.015;
+              rr = 14; gg = 2; bb = 5;
+              // Leave pupil mostly empty dark void except wet catchlight / seal!
+            } else {
+              // ── BLAZING ANATOMICAL FIBROUS CRIMSON-EMBER IRIS ──
+              const irisFrac = (rn - pNorm) / (1 - pNorm);
+              let ang = Math.atan2(y2, x1);
+              if (ang < 0) ang += Math.PI * 2;
+              const ai = Math.floor((ang / (Math.PI * 2)) * IRIS_A) & (IRIS_A - 1);
+              const ri = Math.min(IRIS_R - 1, Math.floor(irisFrac * IRIS_R));
+              const fiber = irisFiber[ri * IRIS_A + ai];
+              const gold  = irisGold[ri * IRIS_A + ai];
+
+              // Concave iris bowl refraction: far lower-right crescent opposite top-left light glows intensely!
+              const concaveGlow = Math.max(0.45, 0.88 + (x1 * -lx + y2 * -ly) * 1.15);
+              const pulse = 1.05 + heartbeat * 0.28 + dread * 0.22 + pulseWave * 0.50;
+              const shade = Math.min(1.35, fiber * concaveGlow * (0.28 + 0.72 * topShadow) * pulse);
+
+              // Fiery scarlet-crimson outer stroma + glowing ember-gold inner collarette + dark limbal ring
+              rr = Math.min(255, Math.floor(45 + shade * 245 + gold * 65));
+              gg = Math.min(255, Math.floor(8 + Math.pow(shade, 1.85) * 78 + gold * shade * 155 + pulseWave * 50));
+              bb = Math.min(255, Math.floor(12 + Math.pow(shade, 2.3) * 62 + gold * 18));
+              lum = Math.min(1, shade * 0.96 + gold * 0.16);
+            }
+
+            // ── CRIMSON SEAL OVERLAY (3D curved onto cornea) ──
+            if (mode === 'seal' && shatterTimer <= 0) {
+              let minD = 9;
+              for (let i = 0; i < 3; i++) {
+                const j = (i + 1) % 3;
+                minD = Math.min(minD,
+                  segDist(x1, y2, sealPts1[i][0], sealPts1[i][1], sealPts1[j][0], sealPts1[j][1]),
+                  segDist(x1, y2, sealPts2[i][0], sealPts2[i][1], sealPts2[j][0], sealPts2[j][1])
+                );
+              }
+              const ringD = Math.abs(eDist - 0.395);
+              minD = Math.min(minD, ringD);
+              if (sealCrack > 0) {
+                const crackAngle = Math.atan2(y2, x1);
+                const crackMatch = Math.abs(Math.sin(crackAngle * 3.5 + eDist * 5.2));
+                if (crackMatch < 0.045 * sealCrack) minD = Math.min(minD, 0.01);
+              }
+              if (minD < 0.026) {
+                const sGlow = (1 - minD / 0.026) * (0.85 + heartbeat * 0.35);
+                rr = 255;
+                gg = Math.min(255, Math.floor(gg + sGlow * 215));
+                bb = Math.min(255, Math.floor(bb + sGlow * 200));
+                lum = Math.min(1, Math.max(lum, 0.76 + sGlow * 0.24));
+                forceCh = minD < 0.012 ? '@' : '*';
+              }
+            }
+          } else {
+            // ── 3D PALE BONE-WHITE CURVED SCLERA + SHARP DELICATE BLOODSHOT VEINS ──
+            const vx = Math.max(0, Math.min(VEIN_S - 1, Math.floor((x1 * 0.5 + 0.5) * VEIN_S)));
+            const vy = Math.max(0, Math.min(VEIN_S - 1, Math.floor((y2 * 0.5 + 0.5) * VEIN_S)));
+            const veinRaw = veinMap[vy * VEIN_S + vx];
+            const vein = veinRaw > 0.24 ? Math.min(1, (veinRaw - 0.24) / 0.52) : 0;
+
+            // Soft darkened halo right outside iris limbus
+            const limbalAO = eDist < irisRadius + 0.055 ? (0.50 + 0.50 * ((eDist - irisRadius) / 0.055)) : 1.0;
+            const sclShade = (0.20 + ndl * 0.80) * lidOcclusion * (0.34 + sz * 0.66) * limbalAO;
+            const veinPop = Math.min(1, vein * (0.75 + dread * 0.65 + heartbeat * 0.25));
+
+            // Luminous shadowed bone-white sclera -> sharp blood-crimson capillaries -> warm fleshy tear duct
+            rr = Math.min(255, Math.floor(sclShade * 232 * (1 - veinPop * 0.10) + veinPop * 195 + caruncle * 130));
+            gg = Math.min(255, Math.floor(sclShade * 222 * (1 - veinPop * 0.92) * (1 - caruncle * 0.72)));
+            bb = Math.min(255, Math.floor(sclShade * 228 * (1 - veinPop * 0.90) * (1 - caruncle * 0.64)));
+            lum = Math.min(1, sclShade * 0.85 + veinPop * 0.25);
+            if (veinPop > 0.42) forceCh = veinPop > 0.75 ? '#' : '~';
+          }
+
+          // ── ADD CRISP WET CORNEAL SPECULAR CATCHLIGHT ──
+          if (wetSpec > 0.16) {
+            const ws = Math.min(1, wetSpec);
+            rr = Math.min(255, Math.floor(rr + (255 - rr) * ws));
+            gg = Math.min(255, Math.floor(gg + (250 - gg) * ws));
+            bb = Math.min(255, Math.floor(bb + (255 - bb) * ws));
+            lum = Math.min(1, lum + ws * 0.88);
+            if (ws > 0.72) forceCh = '@';
+            else if (ws > 0.42) forceCh = '#';
+            else if (ws > 0.24) forceCh = '*';
+          }
+
+          if (lum < 0.04) continue;
+          const ch = forceCh || RAMP[Math.min(RAMP_LEN - 1, Math.floor(lum * RAMP_LEN))];
+          ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
+          ctx.fillText(ch, px, py);
+          drawnGlyphs++;
+        } else {
+          // ── OUTSIDE APERTURE: ANATOMICAL EYELID RIMS, LASHES, BROW CREASE & SOCKET SHADING ──
+          let drawn = false;
+          if (uAbs < 1.05) {
+            const uClamped = Math.max(-0.995, Math.min(0.995, u));
+            const arch = Math.pow(1 - uClamped * uClamped, 0.78);
+            const upperBias = 1.0 + 0.14 * Math.sin((uClamped + 0.24) * 1.4);
+            const lowerBias = 0.86 - 0.08 * Math.sin(uClamped * 1.2);
+            const openEff = eyeOpen * (1 - squint * 0.34);
+            const midShift = lidClose * 0.36;
+            const tLid = midShift - arch * upperBias * openEff;
+            const bLid = midShift + arch * lowerBias * (0.26 + 0.74 * openEff);
+
+            const dTop = tLid - v;
+            const dBot = v - bLid;
+
+            // Dark crisp upper lash line + delicate outward-sweeping eyelashes
+            if (dTop >= 0 && dTop < 0.17) {
+              const rim = 1 - dTop / 0.17;
+              const lashFreq = Math.sin(u * 42 + Math.sin(u * 11) * 1.5);
+              if (dTop < 0.055) {
+                const cVal = Math.floor(110 + rim * 115 + dread * 25);
+                ctx.fillStyle = `rgb(${cVal}, ${Math.floor(cVal * 0.36)}, ${Math.floor(cVal * 0.42)})`;
+                ctx.fillText(u < -0.32 ? '/' : (u > 0.32 ? '\\' : '='), px, py);
+                drawnGlyphs++; drawn = true;
+              } else if (lashFreq > 0.18) {
+                const cVal = Math.floor(68 + rim * 95);
+                ctx.fillStyle = `rgb(${cVal}, ${Math.floor(cVal * 0.28)}, ${Math.floor(cVal * 0.34)})`;
+                ctx.fillText(u < -0.15 ? '\\' : (u > 0.15 ? '/' : '|'), px, py);
+                drawnGlyphs++; drawn = true;
+              }
+            }
+            // Anatomical upper eyelid crease fold
+            else if (dTop >= 0.20 && dTop < 0.31 && uAbs < 0.88) {
+              const fold = 1 - Math.abs(dTop - 0.255) / 0.06;
+              if (fold > 0.24) {
+                ctx.fillStyle = `rgba(175, 58, 72, ${(fold * 0.55).toFixed(2)})`;
+                ctx.fillText(u < -0.3 ? '/' : (u > 0.3 ? '\\' : '-'), px, py);
+                drawnGlyphs++; drawn = true;
+              }
+            }
+            // Subtle glossy lower eyelid waterline
+            else if (dBot >= 0 && dBot < 0.085) {
+              const rim = 1 - dBot / 0.085;
+              const cVal = Math.floor(85 + rim * 105);
+              ctx.fillStyle = `rgb(${cVal}, ${Math.floor(cVal * 0.44)}, ${Math.floor(cVal * 0.48)})`;
+              ctx.fillText(dBot < 0.036 ? '_' : '.', px, py);
+              drawnGlyphs++; drawn = true;
+            }
+            // Subtle lower under-eye orbital bag contour
+            else if (dBot >= 0.18 && dBot < 0.26 && uAbs < 0.76) {
+              const fold = 1 - Math.abs(dBot - 0.22) / 0.045;
+              if (fold > 0.3) {
+                ctx.fillStyle = `rgba(115, 36, 48, ${(fold * 0.38).toFixed(2)})`;
+                ctx.fillText('.', px, py);
+                drawnGlyphs++; drawn = true;
+              }
+            }
+          }
+
+          // Thorny Crimson Bloom petals / orbital runes in BLOOM mode (or subtle dark atmospheric grain)
+          if (!drawn && mode === 'bloom') {
+            const ang = Math.atan2(dy, dx);
+            const rr = Math.hypot(dx / eyeRx, dy / eyeRy);
+            const petalWave = 1.02 + bloomOpen * 0.58 * (0.5 + 0.5 * Math.cos(ang * 6 + t * 0.5));
+            if (rr > 0.95 && rr < petalWave) {
+              const edge = 1 - Math.abs(rr - (petalWave - 0.12)) / 0.26;
+              if (edge > 0.15) {
+                const thorn = Math.sin(ang * 18 - t * 1.4) > 0.55;
+                ctx.fillStyle = thorn ? 'rgba(255, 68, 92, 0.85)' : `rgba(185, 18, 42, ${(edge * 0.65).toFixed(2)})`;
+                ctx.fillText(thorn ? '*' : (edge > 0.6 ? '#' : ':'), px, py);
+                drawnGlyphs++; drawn = true;
+              }
+            }
+          }
+
+          // Subtle floating orbital shadow dust (subtle dark orbital grain)
+          if (!drawn) {
+            const h = Math.sin(c * 12.9898 + r * 78.233 + Math.floor(t * 2) * 0.7) * 43758.5453;
+            const frac = h - Math.floor(h);
+            const distOuter = Math.hypot(u, v);
+            if (frac > 0.988 && distOuter > 0.9 && distOuter < 2.1) {
+              ctx.fillStyle = `rgba(155, 22, 40, ${(0.22 + dread * 0.25).toFixed(2)})`;
+              ctx.fillText(frac > 0.995 ? '+' : '.', px, py);
+              drawnGlyphs++;
+            }
+          }
+        }
+      }
+    }
+
+    // ── SHATTERED SEAL SHARDS & EMBER PARTICLES ──
+    for (let i = shards.length - 1; i >= 0; i--) {
+      const s = shards[i];
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      s.vy += 190 * dt;
+      s.life -= dt;
+      if (s.life <= 0) { shards.splice(i, 1); continue; }
+      ctx.fillStyle = s.hot
+        ? `rgba(255, 228, 232, ${Math.min(1, s.life).toFixed(2)})`
+        : `rgba(255, 30, 56, ${Math.min(1, s.life).toFixed(2)})`;
+      ctx.fillText(s.ch, s.x, s.y);
+      drawnGlyphs++;
+    }
+    for (let i = embers.length - 1; i >= 0; i--) {
+      const e = embers[i];
+      e.x += e.vx * dt; e.y += e.vy * dt;
+      e.vy -= 25 * dt;
+      e.life -= dt;
+      if (e.life <= 0) { embers.splice(i, 1); continue; }
+      ctx.fillStyle = `rgba(255, 138, 62, ${Math.min(1, e.life * 1.2).toFixed(2)})`;
+      ctx.fillText(e.ch, e.x, e.y);
+      drawnGlyphs++;
+    }
+
+    // ── SOFT BLOOM OVERLAY (REAL CORNEAL RADIANCE) ──
+    gctx.clearRect(0, 0, glowCanvas.width, glowCanvas.height);
+    gctx.drawImage(canvas, 0, 0, glowCanvas.width, glowCanvas.height);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.26 + heartbeat * 0.10;
+    ctx.filter = 'blur(7px)';
+    ctx.drawImage(glowCanvas, 0, 0, W, H);
+    ctx.restore();
+
+    // ── UPDATE LIVE READ-ONLY CODE PANE & HUD (throttled cleanly to ~15Hz for crisp readability) ──
+    if (frameCount % 4 === 0) {
+      let phaseLabel = 'WATCHING';
+      let activeLine = 7;
+      if (shatterTimer > 0) { phaseLabel = 'SEAL_SHATTERED'; activeLine = 11; }
+      else if (isBlinking) { phaseLabel = 'BLINK_CYCLE'; activeLine = 9; }
+      else if (pulseWave > 0.2) { phaseLabel = 'PUPIL_LOCK'; activeLine = 8; }
+      else if (dread > 0.65) { phaseLabel = 'DREAD_SURGE'; activeLine = 10; }
+      else if (heartbeat > 0.6) { phaseLabel = 'CARDIAC_PULSE'; activeLine = 6; }
+
+      setActiveLine(activeLine);
+      const lzCur = Math.sqrt(Math.max(0.01, 1 - lookX * lookX - lookY * lookY));
+      const fmt = (n) => (n >= 0 ? '+' : '') + n.toFixed(3);
+
+      cvBpm.textContent    = bpm.toFixed(1);
+      cvLookX.textContent  = fmt(lookX);
+      cvLookY.textContent  = fmt(lookY);
+      cvLookZ.textContent  = lzCur.toFixed(3);
+      cvPupil.textContent  = pupilR.toFixed(3);
+      cvOpen.textContent   = eyeOpen.toFixed(2);
+      cvSquint.textContent = squint.toFixed(2);
+      cvDread.textContent  = dread.toFixed(3);
+      cvPhase.textContent  = `"${phaseLabel}"`;
+
+      elStats.innerHTML = `frame <b>${frameCount}</b> · glyphs <b>${drawnGlyphs.toLocaleString()}</b> · bpm <b>${Math.round(bpm)}</b> · phase <b>${phaseLabel}</b>`;
+      elLook.innerHTML  = `look (${lookX >= 0 ? '+' : ''}${lookX.toFixed(2)}, ${lookY >= 0 ? '+' : ''}${lookY.toFixed(2)}) · pupil <b>${pupilR.toFixed(2)}</b>`;
+      elFps.textContent = `running · ${Math.round(fpsAvg)} fps`;
+    }
+  }
+
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
